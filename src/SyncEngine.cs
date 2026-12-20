@@ -68,7 +68,7 @@ namespace ImmichDrive
             thumbnails = new ThumbnailServer(client);
             thumbnails.Failed += text => Report(text, true);
             RemoteAlbums = new List<RemoteAlbum>();
-            StatusText = "Démarrage...";
+            StatusText = L.T("Démarrage...", "Starting...");
         }
 
         public AlbumStatus GetStatus(string albumId)
@@ -79,7 +79,7 @@ namespace ImmichDrive
 
         void Report(string text, bool error = false)
         {
-            Log.Write((error ? "ERREUR " : "") + text);
+            Log.Write((error ? L.T("ERREUR ", "ERROR ") : "") + text);
             var a = Activity;
             if (a != null) a(text, error);
         }
@@ -126,9 +126,9 @@ namespace ImmichDrive
                             catch (Exception e)
                             {
                                 rootErrors[RootPath(l)] = e.Message;
-                                Log.Write("Dossier " + RootPath(l) + " : " + e);
+                                Log.Write(L.T("Dossier " + RootPath(l) + " : ", "Folder " + RootPath(l) + ": ") + e);
                             }
-                        if (settings.Paused) SetStatus(EngineStatus.Paused, "Synchronisation en pause");
+                        if (settings.Paused) SetStatus(EngineStatus.Paused, L.T("Synchronisation en pause", "Syncing paused"));
                         else await Pass(ct);
                     }
                     finally { gate.Release(); }
@@ -138,11 +138,11 @@ namespace ImmichDrive
                 {
                     pollRequested = true;
                     wait = 20000;
-                    SetStatus(EngineStatus.Offline, "Serveur injoignable : " + ImmichClient.Deepest(e));
+                    SetStatus(EngineStatus.Offline, L.T("Serveur injoignable : ", "Server unreachable: ") + ImmichClient.Deepest(e));
                 }
                 catch (Exception e)
                 {
-                    Log.Write("Passe interrompue : " + e);
+                    Log.Write(L.T("Passe interrompue : ", "Sync pass interrupted: ") + e);
                     pollRequested = true;
                     SetStatus(EngineStatus.Error, e.Message);
                 }
@@ -161,7 +161,7 @@ namespace ImmichDrive
 
         async Task Pass(CancellationToken ct)
         {
-            if (Status != EngineStatus.Idle) SetStatus(EngineStatus.Syncing, "Synchronisation...");
+            if (Status != EngineStatus.Idle) SetStatus(EngineStatus.Syncing, L.T("Synchronisation...", "Syncing..."));
             bool force = forceRequested, poll = pollRequested;
             forceRequested = pollRequested = false;
             if (force) { retries.Clear(); hydrateFailed.Clear(); }
@@ -178,7 +178,7 @@ namespace ImmichDrive
                     if (album == null)
                     {
                         if (await client.AlbumExists(link.AlbumId, ct)) continue;
-                        Report("L'album « " + link.Name + " » n'existe plus sur Immich : synchronisation arrêtée, les fichiers déjà téléchargés sont conservés.", true);
+                        Report(L.T("L'album « " + link.Name + " » n'existe plus sur Immich : synchronisation arrêtée, les fichiers déjà téléchargés sont conservés.", "The album “" + link.Name + "” no longer exists in Immich: syncing stopped, files already downloaded are kept."), true);
                         Detach(link);
                         continue;
                     }
@@ -195,11 +195,11 @@ namespace ImmichDrive
                     errors++;
                     lastError = e.Message;
                     statuses[link.AlbumId] = new AlbumStatus { Errors = 1, Message = e.Message };
-                    Log.Write("Album " + link.Name + " : " + e);
+                    Log.Write(L.T("Album " + link.Name + " : ", "Album " + link.Name + ": ") + e);
                 }
             }
-            if (errors > 0) SetStatus(EngineStatus.Error, errors + " problème(s) : " + lastError);
-            else SetStatus(EngineStatus.Idle, settings.Albums.Count == 0 ? "Choisissez les albums à synchroniser" : "Tout est à jour");
+            if (errors > 0) SetStatus(EngineStatus.Error, L.T(errors + " problème(s) : " + lastError, errors + (errors == 1 ? " problem: " : " problems: ") + lastError));
+            else SetStatus(EngineStatus.Idle, settings.Albums.Count == 0 ? L.T("Choisissez les albums à synchroniser", "Choose the albums to sync") : L.T("Tout est à jour", "Everything is up to date"));
         }
 
         // ---------- dossiers racine ----------
@@ -216,8 +216,8 @@ namespace ImmichDrive
             root.SizeMismatch += (id, size) => { realSizes[id] = size; pollRequested = true; cache.Clear(); wake.Release(); };
             root.Downloaded += (file, id, error) =>
             {
-                if (error == null) Report("Téléchargé : " + Path.GetFileName(file));
-                else Report("Téléchargement de " + Path.GetFileName(file) + " : " + ImmichClient.Deepest(error), true);
+                if (error == null) Report(L.T("Téléchargé : ", "Downloaded: ") + Path.GetFileName(file));
+                else Report(L.T("Téléchargement de " + Path.GetFileName(file) + " : ", "Downloading " + Path.GetFileName(file) + ": ") + ImmichClient.Deepest(error), true);
             };
             try { await root.Start(link.OwnRoot ? "Immich - " + link.Name : "Immich"); }
             catch { root.Dispose(); throw; }
@@ -266,16 +266,16 @@ namespace ImmichDrive
         public string CheckCustomFolder(string path)
         {
             string full = Path.GetFullPath(path).TrimEnd('\\') + "\\";
-            if (full.Length <= 3) return "Choisissez un dossier, pas la racine d'un disque.";
+            if (full.Length <= 3) return L.T("Choisissez un dossier, pas la racine d'un disque.", "Choose a folder, not the root of a drive.");
             string drive = Path.GetPathRoot(full);
-            if (drive.StartsWith(@"\\") || new DriveInfo(drive).DriveFormat != "NTFS") return "Les fichiers virtuels exigent un disque local au format NTFS.";
+            if (drive.StartsWith(@"\\") || new DriveInfo(drive).DriveFormat != "NTFS") return L.T("Les fichiers virtuels exigent un disque local au format NTFS.", "Virtual files require a local NTFS drive.");
             foreach (string other in settings.Albums.Select(RootPath).Concat(new[] { settings.MainFolder }))
             {
                 string o = other.TrimEnd('\\') + "\\";
                 if (o.StartsWith(full, StringComparison.OrdinalIgnoreCase) || full.StartsWith(o, StringComparison.OrdinalIgnoreCase))
-                    return "Ce dossier en recoupe un autre déjà utilisé : " + other;
+                    return L.T("Ce dossier en recoupe un autre déjà utilisé : " + other, "This folder overlaps another one already in use: " + other);
             }
-            if (Cloud.IsInSyncRoot(path)) return "Ce dossier est déjà géré par un autre client cloud (OneDrive, Nextcloud...).";
+            if (Cloud.IsInSyncRoot(path)) return L.T("Ce dossier est déjà géré par un autre client cloud (OneDrive, Nextcloud...).", "This folder is already managed by another cloud client (OneDrive, Nextcloud...).");
             return null;
         }
 
@@ -320,7 +320,7 @@ namespace ImmichDrive
                 {
                     if (f.Id == null) continue;
                     try { if (f.Hydrated) Cloud.Revert(f.Path); else DeleteFile(f.Path); }
-                    catch (IOException e) { Report("Détachement de " + f.Rel + " : " + e.Message, true); }
+                    catch (IOException e) { Report(L.T("Détachement de " + f.Rel + " : ", "Detaching " + f.Rel + ": ") + e.Message, true); }
                 }
                 foreach (string d in Directory.GetDirectories(link.LocalPath, "*", SearchOption.AllDirectories)
                     .OrderByDescending(d => d.Length).Concat(new[] { link.LocalPath }))
@@ -422,14 +422,14 @@ namespace ImmichDrive
             AlbumContent content = await Remote(link, album, force, ct);
             Dictionary<string, RemoteAsset> remote = content.Assets;
             AlbumState state = AlbumState.Load(link.AlbumId);
-            var status = new AlbumStatus { Message = content.Complete ? null : "Le serveur n'a pas fourni la liste complète de l'album." };
+            var status = new AlbumStatus { Message = content.Complete ? null : L.T("Le serveur n'a pas fourni la liste complète de l'album.", "The server did not provide the full list of the album.") };
             List<LocalFile> files = Scan(link.LocalPath);
             ILookup<string, LocalFile> local = files.Where(f => f.Id != null).ToLookup(f => f.Id);
             bool remoteChanged = false;
             Action<string, string> fail = (file, message) =>
             {
                 status.Errors++;
-                status.Message = file + " : " + message;
+                status.Message = L.T(file + " : " + message, file + ": " + message);
             };
 
             try
@@ -460,12 +460,12 @@ namespace ImmichDrive
                             foreach (string id in removed)
                             {
                                 if (refused.Contains(id)) continue;
-                                Report("Retiré de l'album « " + link.Name + " » : " + state.Items[id].Path);
+                                Report(L.T("Retiré de l'album « " + link.Name + " » : ", "Removed from the album “" + link.Name + "”: ") + state.Items[id].Path);
                                 remote.Remove(id);
                             }
-                            if (refused.Count > 0) Report(refused.Count + " suppression(s) refusée(s) par Immich dans « " + link.Name + " » : fichiers restaurés.", true);
+                            if (refused.Count > 0) Report(L.T(refused.Count + " suppression(s) refusée(s) par Immich dans « " + link.Name + " » : fichiers restaurés.", refused.Count + (refused.Count == 1 ? " removal" : " removals") + " refused by Immich in “" + link.Name + "”: files restored."), true);
                         }
-                        catch (ApiException e) { Report("Suppression refusée par Immich dans « " + link.Name + " », fichiers restaurés : " + e.Message, true); }
+                        catch (ApiException e) { Report(L.T("Suppression refusée par Immich dans « " + link.Name + " », fichiers restaurés : ", "Removal refused by Immich in “" + link.Name + "”, files restored: ") + e.Message, true); }
                     }
                     foreach (string id in removed) state.Items.Remove(id);    // ceux qui restent côté serveur seront recréés à l'étape 4
                     state.Save(link.AlbumId);
@@ -485,7 +485,7 @@ namespace ImmichDrive
                             await client.AddToAlbum(link.AlbumId, g.Key, ct);
                             remoteChanged = true;
                             state.Items[g.Key] = new SyncedItem { Path = g.First().Rel };
-                            Report("Ajouté à l'album « " + link.Name + " » : " + g.First().Rel);
+                            Report(L.T("Ajouté à l'album « " + link.Name + " » : ", "Added to the album “" + link.Name + "”: ") + g.First().Rel);
                         }
                         catch (ApiException e) { fail(g.First().Rel, e.Message); Postpone(g.First().Path, e.Message); }
                         continue;
@@ -501,9 +501,9 @@ namespace ImmichDrive
                                 f.Id = null;
                                 continue;
                             }
-                            if (f.Hydrated) { if (!Cloud.Recycle(f.Path)) throw new IOException("suppression impossible (fichier utilisé ?)"); }
+                            if (f.Hydrated) { if (!Cloud.Recycle(f.Path)) throw new IOException(L.T("suppression impossible (fichier utilisé ?)", "could not delete (file in use?)")); }
                             else DeleteFile(f.Path);
-                            Report("Retiré sur Immich, supprimé ici : " + f.Rel);
+                            Report(L.T("Retiré sur Immich, supprimé ici : ", "Removed in Immich, deleted here: ") + f.Rel);
                         }
                         catch (IOException e) { fail(f.Rel, e.Message); }
                     }
@@ -521,7 +521,7 @@ namespace ImmichDrive
                         {
                             fail(f.Rel, e.Message);
                             Postpone(f.Path, e.Message);
-                            Report("Envoi de " + f.Rel + " : " + e.Message, true);
+                            Report(L.T("Envoi de " + f.Rel + " : ", "Uploading " + f.Rel + ": ") + e.Message, true);
                         }
                         catch (FileNotFoundException) { }
                         catch (IOException e) { fail(f.Rel, e.Message); RetrySoon(); }
@@ -550,7 +550,7 @@ namespace ImmichDrive
                     try
                     {
                         if (a.Size == 0) a.Size = await client.ProbeSize(a.Id, ct);
-                        if (a.Size == 0) { fail(a.Name, "taille inconnue"); continue; }
+                        if (a.Size == 0) { fail(a.Name, L.T("taille inconnue", "unknown size")); continue; }
                         string name = Unique(SafeName(a.Name, a.Id), used);
                         Cloud.Create(link.LocalPath, name, "a:" + a.Id, a.Size, a.Created, a.Modified);
                         used.Add(name);
@@ -558,13 +558,13 @@ namespace ImmichDrive
                         if (++created % 200 == 0)
                         {
                             state.Save(link.AlbumId);
-                            SetStatus(EngineStatus.Syncing, link.Name + " : " + created + " fichiers virtuels créés");
+                            SetStatus(EngineStatus.Syncing, L.T(link.Name + " : " + created + " fichiers virtuels créés", link.Name + ": " + created + " virtual files created"));
                         }
                     }
                     catch (ApiException e) { fail(a.Name, e.Message); }
                     catch (IOException e) { fail(a.Name, e.Message); }
                 }
-                if (created > 0) Report(created + " fichier(s) virtuel(s) créé(s) dans « " + link.Name + " »");
+                if (created > 0) Report(L.T(created + " fichier(s) virtuel(s) créé(s) dans « " + link.Name + " »", created + (created == 1 ? " virtual file" : " virtual files") + " created in “" + link.Name + "”"));
 
                 // Éléments disparus des deux côtés.
                 foreach (string id in state.Items.Keys.Where(id => !remote.ContainsKey(id) && !localIds.Contains(id)).ToList()) state.Items.Remove(id);
@@ -583,10 +583,10 @@ namespace ImmichDrive
                 else if (f.Unpinned && f.InSync)
                     try
                     {
-                        if (f.Hydrated) { Cloud.Dehydrate(f.Path); f.Hydrated = false; Report("Espace libéré : " + f.Rel); }
+                        if (f.Hydrated) { Cloud.Dehydrate(f.Path); f.Hydrated = false; Report(L.T("Espace libéré : ", "Space freed: ") + f.Rel); }
                         Cloud.SetPin(f.Path, null);      // sinon le fichier serait vidé à nouveau dès sa prochaine ouverture
                     }
-                    catch (IOException e) { Log.Write("Libération de " + f.Rel + " : " + e.Message); }
+                    catch (IOException e) { Log.Write(L.T("Libération de " + f.Rel + " : ", "Freeing " + f.Rel + ": ") + e.Message); }
             }
             MarkFolders(link);
             status.Total = files.Count(f => f.Id != null);
@@ -603,7 +603,7 @@ namespace ImmichDrive
                 {
                     string root = RootPath(link);
                     if (link.OwnRoot || !Directory.Exists(root))
-                        throw new IOException("Le dossier " + root + " est introuvable (déplacé, supprimé ou disque débranché ?).");
+                        throw new IOException(L.T("Le dossier " + root + " est introuvable (déplacé, supprimé ou disque débranché ?).", "The folder " + root + " cannot be found (moved, deleted, or drive unplugged?)."));
                     // Renommé par l'utilisateur ? L'identifiant de l'album est gravé dans le dossier.
                     string renamed = Directory.GetDirectories(root).FirstOrDefault(d =>
                     {
@@ -613,7 +613,7 @@ namespace ImmichDrive
                     if (renamed == null)
                     {
                         // Supprimer le dossier d'un album arrête sa synchronisation ; l'album en ligne reste intact.
-                        Report("Dossier de « " + link.Name + " » supprimé : l'album n'est plus synchronisé, il reste intact sur Immich.");
+                        Report(L.T("Dossier de « " + link.Name + " » supprimé : l'album n'est plus synchronisé, il reste intact sur Immich.", "Folder of “" + link.Name + "” deleted: the album is no longer synced and is untouched in Immich."));
                         Detach(link);
                         return false;
                     }
@@ -636,9 +636,9 @@ namespace ImmichDrive
                         {
                             Directory.Move(link.LocalPath, target);
                             link.LocalPath = target;
-                            Report("Album renommé : « " + old + " » devient « " + album.Name + " »");
+                            Report(L.T("Album renommé : « " + old + " » devient « " + album.Name + " »", "Album renamed: “" + old + "” is now “" + album.Name + "”"));
                         }
-                        catch (IOException e) { Log.Write("Renommage du dossier : " + e.Message); }
+                        catch (IOException e) { Log.Write(L.T("Renommage du dossier : ", "Renaming the folder: ") + e.Message); }
                 }
                 settings.Save();
             }
@@ -656,7 +656,7 @@ namespace ImmichDrive
                     else if (!i.InSync) Cloud.MarkInSync(d);
                     if (((int)File.GetAttributes(d) & Cloud.Unpinned) != 0) Cloud.SetPin(d, null);
                 }
-                catch (IOException e) { Log.Write("Dossier " + d + " : " + e.Message); }
+                catch (IOException e) { Log.Write(L.T("Dossier " + d + " : ", "Folder " + d + ": ") + e.Message); }
         }
 
         void UpdateExisting(AlbumLink link, AlbumState state, RemoteAsset a, SyncedItem item, IEnumerable<LocalFile> copies, Action<string, string> fail)
@@ -715,7 +715,7 @@ namespace ImmichDrive
                     id = check.ExistingId;
                     if (id == null)
                     {
-                        SetStatus(EngineStatus.Syncing, "Envoi de " + f.Rel);
+                        SetStatus(EngineStatus.Syncing, L.T("Envoi de " + f.Rel, "Uploading " + f.Rel));
                         DateTime created = File.GetCreationTimeUtc(f.Path);
                         id = await client.Upload(stream, Path.GetFileName(f.Path), created < written ? created : written, written, sha1, ct);
                         sent = true;
@@ -726,7 +726,7 @@ namespace ImmichDrive
                 if (old != null && old != id)
                 {
                     List<string> refused = await client.RemoveFromAlbum(link.AlbumId, new[] { old }, ct);
-                    if (refused.Count > 0) Report("L'ancienne version de " + f.Rel + " n'a pas pu être retirée de l'album.", true);
+                    if (refused.Count > 0) Report(L.T("L'ancienne version de " + f.Rel + " n'a pas pu être retirée de l'album.", "The previous version of " + f.Rel + " could not be removed from the album."), true);
                     remote.Remove(old);
                     state.Items.Remove(old);
                 }
@@ -738,7 +738,7 @@ namespace ImmichDrive
             state.Items[id] = new SyncedItem { Path = f.Rel, Checksum = sha1, Size = size };
             if (!remote.ContainsKey(id))
                 remote[id] = new RemoteAsset { Id = id, Name = Path.GetFileName(f.Path), Checksum = sha1, Size = size, Created = written, Modified = written };
-            Report((sent ? "Envoyé vers « " : "Déjà sur Immich, associé à « ") + link.Name + " » : " + f.Rel);
+            Report(L.T((sent ? "Envoyé vers « " : "Déjà sur Immich, associé à « ") + link.Name + " » : ", (sent ? "Uploaded to “" : "Already in Immich, linked to “") + link.Name + "”: ") + f.Rel);
             if (settings.FreeAfterUpload && !f.Pinned)
                 try { Cloud.SetPin(f.Path, false); } catch (IOException e) { Log.Write(e.Message); }
             return true;
@@ -761,7 +761,7 @@ namespace ImmichDrive
                 catch (Exception e)
                 {
                     hydrateFailed[path] = DateTime.UtcNow;
-                    Log.Write("Téléchargement de " + path + " : " + e.Message);
+                    Log.Write(L.T("Téléchargement de " + path + " : ", "Downloading " + path + ": ") + e.Message);
                 }
                 finally { byte b; hydrating.TryRemove(path, out b); }
             });

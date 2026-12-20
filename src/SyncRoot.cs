@@ -78,7 +78,7 @@ namespace ImmichDrive
             await Task.Run(() => StorageProviderSyncRootManager.Register(info));
             DeclareThumbnails();
             int hr = Native.CfConnectSyncRoot(FolderPath, table, IntPtr.Zero, 4 /* REQUIRE_FULL_FILE_PATH */, out connection);
-            if (hr < 0) throw new IOException("Connexion du dossier à Windows impossible (0x" + hr.ToString("X8") + ").", hr);
+            if (hr < 0) throw new IOException(L.T("Connexion du dossier à Windows impossible (0x", "Could not connect the folder to Windows (0x") + hr.ToString("X8") + ").", hr);
             connected = true;
         }
 
@@ -94,7 +94,7 @@ namespace ImmichDrive
             catch (Exception e)
             {
                 if (!(e is UnauthorizedAccessException || e is System.Security.SecurityException || e is NullReferenceException)) throw;
-                Log.Write("Miniatures non déclarées à Windows : " + e.Message);
+                Log.Write(L.T("Miniatures non déclarées à Windows : ", "Thumbnails not registered with Windows: ") + e.Message);
             }
         }
 
@@ -108,7 +108,7 @@ namespace ImmichDrive
         public static void Unregister(string key)
         {
             try { StorageProviderSyncRootManager.Unregister(FullId(key)); }
-            catch (Exception e) { Log.Write("Désinscription de " + key + " : " + e.Message); }
+            catch (Exception e) { Log.Write(L.T("Désinscription de " + key + " : ", "Unregistering " + key + ": ") + e.Message); }
         }
 
         public void Dispose()
@@ -132,7 +132,7 @@ namespace ImmichDrive
                 transfers[info.TransferKey] = cts;
                 Task.Run(() => Fetch(info, identity, path, offset, length, cts));
             }
-            catch (Exception e) { Log.Write("Demande de contenu illisible : " + e); }
+            catch (Exception e) { Log.Write(L.T("Demande de contenu illisible : ", "Unreadable content request: ") + e); }
         }
 
         void OnCancelFetch(IntPtr infoPtr, IntPtr paramPtr)
@@ -143,7 +143,7 @@ namespace ImmichDrive
                 CancellationTokenSource cts;
                 if (transfers.TryRemove(info.TransferKey, out cts)) cts.Cancel();
             }
-            catch (Exception e) { Log.Write("Annulation : " + e); }
+            catch (Exception e) { Log.Write(L.T("Annulation : ", "Cancellation: ") + e); }
         }
 
         async Task Fetch(Native.CallbackInfo info, string identity, string path, long offset, long length, CancellationTokenSource cts)
@@ -153,7 +153,7 @@ namespace ImmichDrive
             IntPtr native = Marshal.AllocHGlobal(ChunkSize);
             try
             {
-                if (!identity.StartsWith("a:")) throw new IOException("Fichier virtuel sans identifiant Immich.");
+                if (!identity.StartsWith("a:")) throw new IOException(L.T("Fichier virtuel sans identifiant Immich.", "Virtual file without an Immich ID."));
                 string assetId = identity.Substring(2);
                 var buffer = new byte[ChunkSize];
                 int failures = 0;
@@ -170,7 +170,7 @@ namespace ImmichDrive
                             {
                                 var mismatch = SizeMismatch;
                                 if (mismatch != null) mismatch(assetId, total);
-                                throw new InvalidDataException("La taille du fichier a changé sur le serveur ; réessayez dans un instant.");
+                                throw new InvalidDataException(L.T("La taille du fichier a changé sur le serveur ; réessayez dans un instant.", "The file size changed on the server; try again in a moment."));
                             }
                             using (Stream body = await r.Content.ReadAsStreamAsync())
                             {
@@ -178,7 +178,7 @@ namespace ImmichDrive
                                 while (skip > 0)
                                 {
                                     int n = await Timed(body.ReadAsync(buffer, 0, (int)Math.Min(skip, ChunkSize), cts.Token), cts.Token);
-                                    if (n == 0) throw new IOException("Téléchargement interrompu.");
+                                    if (n == 0) throw new IOException(L.T("Téléchargement interrompu.", "Download interrupted."));
                                     skip -= n;
                                     Native.CfReportProviderProgress(info.ConnectionKey, info.TransferKey, info.FileSize, position);
                                 }
@@ -188,13 +188,13 @@ namespace ImmichDrive
                                     while (have < want)
                                     {
                                         int n = await Timed(body.ReadAsync(buffer, have, want - have, cts.Token), cts.Token);
-                                        if (n == 0) throw new IOException("Téléchargement interrompu.");
+                                        if (n == 0) throw new IOException(L.T("Téléchargement interrompu.", "Download interrupted."));
                                         have += n;
                                         if (have < want) Native.CfReportProviderProgress(info.ConnectionKey, info.TransferKey, info.FileSize, position + have);
                                     }
                                     Marshal.Copy(buffer, 0, native, have);
                                     int hr = Transfer(info, native, position, have, 0);
-                                    if (hr < 0) throw new InvalidDataException("Windows a refusé les données (0x" + hr.ToString("X8") + ").");
+                                    if (hr < 0) throw new InvalidDataException(L.T("Windows a refusé les données (0x", "Windows refused the data (0x") + hr.ToString("X8") + ").");
                                     position += have;
                                     Native.CfReportProviderProgress(info.ConnectionKey, info.TransferKey, info.FileSize, position);
                                 }
@@ -234,7 +234,7 @@ namespace ImmichDrive
                     else if (t.Status == TaskStatus.RanToCompletion && t.Result is IDisposable) ((IDisposable)t.Result).Dispose();
                 });
                 ct.ThrowIfCancellationRequested();
-                throw new TimeoutException("Le serveur ne répond pas.");
+                throw new TimeoutException(L.T("Le serveur ne répond pas.", "The server is not responding."));
             }
             return await task;
         }

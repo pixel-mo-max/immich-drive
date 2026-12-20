@@ -17,6 +17,7 @@ Vos albums [Immich](https://immich.app) dans l'Explorateur Windows, en fichiers 
 - Miniatures fournies par Immich, sans télécharger les originaux
 - Synchronisation dans les deux sens : les photos et vidéos déposées sont envoyées et ajoutées à l'album, sans doublon
 - Connexion par clé API seule, chiffrée sur votre PC par Windows (DPAPI)
+- En français ou en anglais, selon la langue de Windows (modifiable dans les Réglages)
 - Un seul petit exécutable, rien d'autre à installer, aucun droit administrateur
 
 ## Installation

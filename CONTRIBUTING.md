@@ -15,6 +15,7 @@ Bug reports and pull requests are welcome, in English or French.
 
 - The code must compile with the C# 5 compiler included with Windows: no string interpolation, no `?.`, no `out var`.
 - No external dependency.
+- Every text shown to the user exists in both languages: `L.T("français", "English")` in the code, `[[français|English]]` in the XAML.
 - Nothing the app does may delete a photo from the Immich library. Deleting locally only removes it from the album.
 
 ## Before opening a pull request

@@ -20,7 +20,7 @@ body:
   - type: input
     id: app
     attributes:
-      label: Immich Drive version ("À propos")
+      label: Immich Drive version (Settings > About / Réglages > À propos)
     validations:
       required: true
   - type: input

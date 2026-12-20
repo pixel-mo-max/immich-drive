@@ -78,7 +78,7 @@ namespace ImmichDrive
         {
             Guid id = Clsid;
             int hr = CoRegisterClassObject(ref id, factory, 4 /* LOCAL_SERVER */, 1 /* MULTIPLEUSE */, out cookie);
-            if (hr < 0) Log.Write("Miniatures indisponibles (0x" + hr.ToString("X8") + ").");
+            if (hr < 0) Log.Write(L.T("Miniatures indisponibles (0x", "Thumbnails unavailable (0x") + hr.ToString("X8") + ").");
         }
 
         public void Dispose()
@@ -140,12 +140,12 @@ namespace ImmichDrive
                     // Une exception ne doit pas traverser COM ; l'Explorateur affichera son icône générique.
                     if (Interlocked.Exchange(ref server.reported, 1) == 0)
                     {
-                        Log.Write("Miniature de " + path + " : " + e);
+                        Log.Write(L.T("Miniature de " + path + " : ", "Thumbnail of " + path + ": ") + e);
                         var api = e as ApiException;
                         var f = server.Failed;
                         if (f != null) f(api != null && api.Status == 403
-                            ? "Miniatures indisponibles : ajoutez la permission asset.view à la clé API."
-                            : "Une miniature n'a pas pu être affichée : " + ImmichClient.Deepest(e));
+                            ? L.T("Miniatures indisponibles : ajoutez la permission asset.view à la clé API.", "Thumbnails unavailable: add the asset.view permission to the API key.")
+                            : L.T("Une miniature n'a pas pu être affichée : ", "A thumbnail could not be displayed: ") + ImmichClient.Deepest(e));
                     }
                     return e is HttpRequestException || e is OperationCanceledException ? TimedOut : FailedExtraction;
                 }
@@ -182,7 +182,7 @@ namespace ImmichDrive
             var header = new BitmapInfoHeader { Size = 40, Width = image.PixelWidth, Height = -image.PixelHeight, Planes = 1, BitCount = 32 };
             IntPtr bits;
             IntPtr bitmap = CreateDIBSection(IntPtr.Zero, ref header, 0, out bits, IntPtr.Zero, 0);
-            if (bitmap == IntPtr.Zero) throw new OutOfMemoryException("Création de la miniature impossible.");
+            if (bitmap == IntPtr.Zero) throw new OutOfMemoryException(L.T("Création de la miniature impossible.", "Could not create the thumbnail."));
             try { image.CopyPixels(Int32Rect.Empty, bits, stride * image.PixelHeight, stride); }
             catch { DeleteObject(bitmap); throw; }
             return bitmap;

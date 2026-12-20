@@ -29,16 +29,18 @@ namespace ImmichDrive
         readonly StackPanel albumList;
         readonly ListBox activityList;
         readonly CheckBox startupCheck, deleteCheck, freeCheck;
+        readonly ComboBox languageBox;
         readonly System.Windows.Shapes.Ellipse statusDot;
         string shown;        // évite de reconstruire la liste quand rien n'a changé
-        bool loading;
+        bool loading, replaced;
+        static readonly string[] Languages = { null, "fr", "en" };
 
         T Find<T>(string name) where T : class { return (T)Window.FindName(name); }
 
         public MainWindow(App app)
         {
             this.app = app;
-            using (Stream s = typeof(MainWindow).Assembly.GetManifestResourceStream("MainWindow.xaml")) Window = (Window)XamlReader.Load(s);
+            using (Stream s = typeof(MainWindow).Assembly.GetManifestResourceStream("MainWindow.xaml")) using (var reader = new StreamReader(s)) Window = (Window)XamlReader.Parse(L.Xaml(reader.ReadToEnd()));
             using (Stream s = typeof(MainWindow).Assembly.GetManifestResourceStream("app.ico"))
                 Window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(s, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
 
@@ -60,19 +62,23 @@ namespace ImmichDrive
             startupCheck = Find<CheckBox>("StartupCheck");
             deleteCheck = Find<CheckBox>("DeleteCheck");
             freeCheck = Find<CheckBox>("FreeCheck");
+            languageBox = Find<ComboBox>("LanguageBox");
             statusDot = Find<System.Windows.Shapes.Ellipse>("StatusDot");
 
             // Fermer la fenêtre laisse la synchronisation tourner, comme les autres clients cloud.
-            Window.Closing += (s, e) => { if (!app.Quitting) { e.Cancel = true; Window.Hide(); app.NotifyStillRunning(); } };
+            Window.Closing += (s, e) => { if (!app.Quitting && !replaced) { e.Cancel = true; Window.Hide(); app.NotifyStillRunning(); } };
             connectButton.Click += Connect;
             Find<Button>("MainFolderButton").Click += (s, e) =>
             {
-                string p = PickFolder("Dossier qui contiendra vos albums", mainFolderBox.Text);
+                string p = PickFolder(L.T("Dossier qui contiendra vos albums", "Folder that will contain your albums"), mainFolderBox.Text);
                 if (p != null) mainFolderBox.Text = p;
             };
             Find<Button>("SyncButton").Click += (s, e) => app.SyncNow();
             pauseButton.Click += (s, e) => app.TogglePause();
             filterBox.TextChanged += (s, e) => Refresh();
+            languageBox.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, app.Settings.Language));
+            // Après la fin de l'événement : la fenêtre qui contient la liste va être remplacée.
+            languageBox.SelectionChanged += (s, e) => Window.Dispatcher.BeginInvoke(new Action(() => app.SetLanguage(Languages[languageBox.SelectedIndex])));
             OnToggle(startupCheck, () => app.SetStartup(startupCheck.IsChecked == true));
             OnToggle(deleteCheck, SaveOptions);
             OnToggle(freeCheck, SaveOptions);
@@ -97,6 +103,24 @@ namespace ImmichDrive
             loading = before;
         }
 
+        /// <summary>Prend la place d'une fenêtre dans une autre langue : même position, même onglet, même activité.</summary>
+        public void TakeOver(MainWindow old)
+        {
+            ShowView();
+            Window.WindowStartupLocation = WindowStartupLocation.Manual;
+            Rect r = old.Window.RestoreBounds;
+            Window.Left = r.Left; Window.Top = r.Top; Window.Width = r.Width; Window.Height = r.Height;
+            Window.WindowState = old.Window.WindowState;
+            Find<TabControl>("Tabs").SelectedIndex = old.Find<TabControl>("Tabs").SelectedIndex;
+            List<object> lines = old.activityList.Items.Cast<object>().ToList();
+            old.activityList.Items.Clear();
+            foreach (object line in lines) activityList.Items.Add(line);
+            Window.Show();
+            old.replaced = true;
+            old.Window.Close();
+            languageBox.Focus();
+        }
+
         public void ShowView()
         {
             bool connected = app.Engine != null;
@@ -113,7 +137,7 @@ namespace ImmichDrive
             SetQuietly(deleteCheck, app.Settings.PropagateDeletes);
             SetQuietly(freeCheck, app.Settings.FreeAfterUpload);
             serverLabel.Text = app.Settings.ServerUrl.Substring(0, app.Settings.ServerUrl.Length - "/api".Length);
-            folderLabel.Text = "Dossier principal : " + app.Settings.MainFolder;
+            folderLabel.Text = L.T("Dossier principal : ", "Main folder: ") + app.Settings.MainFolder;
             Refresh();
         }
 
@@ -128,27 +152,27 @@ namespace ImmichDrive
         {
             connectError.Visibility = Visibility.Collapsed;
             connectButton.IsEnabled = false;
-            connectButton.Content = "Connexion...";
+            connectButton.Content = L.T("Connexion...", "Connecting...");
             string error = null;
             try
             {
                 string key = keyBox.Password.Trim();
-                if (key.Length == 0) throw new ApiException(0, "Indiquez la clé API.");
+                if (key.Length == 0) throw new ApiException(0, L.T("Indiquez la clé API.", "Enter the API key."));
                 string folder = mainFolderBox.Text;
                 string drive = Path.GetPathRoot(folder);
-                if (drive.StartsWith(@"\\") || new DriveInfo(drive).DriveFormat != "NTFS") throw new ApiException(0, "Le dossier principal doit être sur un disque local au format NTFS.");
-                if (folder.TrimEnd('\\').Length <= 2) throw new ApiException(0, "Choisissez un dossier, pas la racine d'un disque.");
-                if (Cloud.IsInSyncRoot(folder) && folder != app.Settings.MainFolder) throw new ApiException(0, "Ce dossier est déjà géré par un autre client cloud (OneDrive, Nextcloud...).");
+                if (drive.StartsWith(@"\\") || new DriveInfo(drive).DriveFormat != "NTFS") throw new ApiException(0, L.T("Le dossier principal doit être sur un disque local au format NTFS.", "The main folder must be on a local NTFS drive."));
+                if (folder.TrimEnd('\\').Length <= 2) throw new ApiException(0, L.T("Choisissez un dossier, pas la racine d'un disque.", "Choose a folder, not the root of a drive."));
+                if (Cloud.IsInSyncRoot(folder) && folder != app.Settings.MainFolder) throw new ApiException(0, L.T("Ce dossier est déjà géré par un autre client cloud (OneDrive, Nextcloud...).", "This folder is already managed by another cloud client (OneDrive, Nextcloud...)."));
 
                 string url = await ImmichClient.ResolveUrl(urlBox.Text);
                 if (url.StartsWith("http://") && !IsLocal(new Uri(url)) && MessageBox.Show(Window,
-                    "Cette connexion n'est pas chiffrée (http) : la clé API et les photos circuleront en clair. Continuer ?",
+                    L.T("Cette connexion n'est pas chiffrée (http) : la clé API et les photos circuleront en clair. Continuer ?", "This connection is not encrypted (http): the API key and your photos will travel in plain text. Continue?"),
                     "Immich Drive", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                 List<string> missing;
                 using (var client = new ImmichClient(url, key)) missing = await client.CheckKey(CancellationToken.None);
                 if (missing.Count > 0) MessageBox.Show(Window,
-                    "Connexion réussie, mais il manque des permissions à cette clé API :\n\n" + string.Join("\n", missing) +
-                    "\n\nLes actions correspondantes échoueront. Vous pouvez modifier la clé dans Immich.", "Immich Drive", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    L.T("Connexion réussie, mais il manque des permissions à cette clé API :\n\n", "Connected, but this API key lacks some permissions:\n\n") + string.Join("\n", missing) +
+                    L.T("\n\nLes actions correspondantes échoueront. Vous pouvez modifier la clé dans Immich.", "\n\nThe matching actions will fail. You can edit the key in Immich."), "Immich Drive", MessageBoxButton.OK, MessageBoxImage.Warning);
                 app.Settings.ServerUrl = url;
                 app.Settings.MainFolder = folder;
                 app.Settings.SetApiKey(key);
@@ -157,11 +181,11 @@ namespace ImmichDrive
                 app.StartEngine();
                 ShowView();
             }
-            catch (Exception ex) { error = ImmichClient.Deepest(ex); Log.Write("Connexion : " + ex); }
+            catch (Exception ex) { error = ImmichClient.Deepest(ex); Log.Write(L.T("Connexion : ", "Connection: ") + ex); }
             finally
             {
                 connectButton.IsEnabled = true;
-                connectButton.Content = "Se connecter";
+                connectButton.Content = L.T("Se connecter", "Connect");
             }
             if (error != null) { connectError.Text = error; connectError.Visibility = Visibility.Visible; }
         }
@@ -179,8 +203,8 @@ namespace ImmichDrive
 
         async void Disconnect(object sender, RoutedEventArgs e)
         {
-            if (MessageBox.Show(Window, "Se déconnecter arrête la synchronisation de tous les albums.\n\nLes fichiers virtuels disparaîtront de ce PC, les fichiers déjà téléchargés resteront. Rien n'est supprimé sur Immich.",
-                "Se déconnecter", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            if (MessageBox.Show(Window, L.T("Se déconnecter arrête la synchronisation de tous les albums.\n\nLes fichiers virtuels disparaîtront de ce PC, les fichiers déjà téléchargés resteront. Rien n'est supprimé sur Immich.", "Disconnecting stops syncing all albums.\n\nVirtual files will disappear from this PC; files already downloaded will stay. Nothing is deleted in Immich."),
+                L.T("Se déconnecter", "Disconnect"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
             mainView.IsEnabled = false;
             try { await app.Disconnect(); }
             catch (Exception ex) { Error(ex); }
@@ -221,14 +245,14 @@ namespace ImmichDrive
             statusLabel.Text = engine.StatusText;
             statusLabel.ToolTip = engine.StatusText;
             statusDot.Fill = new SolidColorBrush(App.StatusColor(engine.Status));
-            pauseButton.Content = app.Settings.Paused ? "Reprendre" : "Pause";
+            pauseButton.Content = app.Settings.Paused ? L.T("Reprendre", "Resume") : "Pause";
 
             string filter = filterBox.Text.Trim();
             List<RemoteAlbum> albums = engine.RemoteAlbums
                 .Where(a => filter.Length == 0 || a.Name.IndexOf(filter, StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
             List<AlbumLink> links = app.Settings.Albums.ToList();
-            emptyLabel.Text = albums.Count > 0 ? "" : filter.Length > 0 ? "Aucun album ne correspond à ce filtre."
-                : engine.Status == EngineStatus.Syncing || engine.RemoteAlbums.Count == 0 && engine.Status != EngineStatus.Idle ? "Chargement des albums..." : "Aucun album sur ce serveur. Créez-en un dans Immich, il apparaîtra ici.";
+            emptyLabel.Text = albums.Count > 0 ? "" : filter.Length > 0 ? L.T("Aucun album ne correspond à ce filtre.", "No album matches this filter.")
+                : engine.Status == EngineStatus.Syncing || engine.RemoteAlbums.Count == 0 && engine.Status != EngineStatus.Idle ? L.T("Chargement des albums...", "Loading albums...") : L.T("Aucun album sur ce serveur. Créez-en un dans Immich, il apparaîtra ici.", "No albums on this server. Create one in Immich and it will appear here.");
 
             string signature = string.Join("\n", albums.Select(a =>
             {
@@ -246,17 +270,17 @@ namespace ImmichDrive
         string Describe(RemoteAlbum a, AlbumLink link)
         {
             AlbumStatus s = app.Engine.GetStatus(a.Id);
-            if (link == null) return a.Count + (a.Count > 1 ? " éléments" : " élément");
-            if (s == null) return app.Settings.Paused ? "En pause" : "Préparation...";
+            if (link == null) return L.T(a.Count + (a.Count > 1 ? " éléments" : " élément"), a.Count + (a.Count == 1 ? " item" : " items"));
+            if (s == null) return app.Settings.Paused ? L.T("En pause", "Paused") : L.T("Préparation...", "Preparing...");
             if (s.Message != null) return s.Message;
-            return s.Total + (s.Total > 1 ? " fichiers" : " fichier") + ", dont " + s.OnDevice + " sur cet appareil";
+            return L.T(s.Total + (s.Total > 1 ? " fichiers" : " fichier") + ", dont " + s.OnDevice + " sur cet appareil", s.Total + (s.Total == 1 ? " file, " : " files, ") + s.OnDevice + " on this device");
         }
 
         UIElement Row(RemoteAlbum album, AlbumLink link)
         {
             var row = new DockPanel { Margin = new Thickness(14, 10, 10, 10) };
             var check = new CheckBox { IsChecked = link != null, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-            AutomationProperties.SetName(check, "Synchroniser " + album.Name);
+            AutomationProperties.SetName(check, L.T("Synchroniser " + album.Name, "Sync " + album.Name));
             OnToggle(check, () => Toggle(album, check));
             DockPanel.SetDock(check, Dock.Left);
             row.Children.Add(check);
@@ -266,13 +290,13 @@ namespace ImmichDrive
             row.Children.Add(buttons);
             if (link == null)
             {
-                var custom = new Button { Content = "Choisir un dossier...", FontSize = 12, Padding = new Thickness(10, 5, 10, 5) };
+                var custom = new Button { Content = L.T("Choisir un dossier...", "Choose a folder..."), FontSize = 12, Padding = new Thickness(10, 5, 10, 5) };
                 custom.Click += (s, e) => LinkTo(album);
                 buttons.Children.Add(custom);
             }
             else
             {
-                var open = new Button { Content = "Ouvrir", FontSize = 12, Padding = new Thickness(10, 5, 10, 5) };
+                var open = new Button { Content = L.T("Ouvrir", "Open"), FontSize = 12, Padding = new Thickness(10, 5, 10, 5) };
                 open.Click += (s, e) => { if (Directory.Exists(link.LocalPath)) Process.Start("explorer.exe", "\"" + link.LocalPath + "\""); };
                 buttons.Children.Add(open);
                 var menu = new ContextMenu();
@@ -282,9 +306,9 @@ namespace ImmichDrive
                     m.Click += async (s, e) => { try { await app.Engine.SetAlbumPinned(album.Id, pin); } catch (Exception ex) { Error(ex); } };
                     menu.Items.Add(m);
                 };
-                item("Libérer l'espace (tout rendre virtuel)", false);
-                item("Toujours conserver sur cet appareil", true);
-                var more = new Button { Content = "Espace disque", FontSize = 12, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 0, 0, 0), ContextMenu = menu };
+                item(L.T("Libérer l'espace (tout rendre virtuel)", "Free up space (make everything virtual)"), false);
+                item(L.T("Toujours conserver sur cet appareil", "Always keep on this device"), true);
+                var more = new Button { Content = L.T("Espace disque", "Disk space"), FontSize = 12, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(6, 0, 0, 0), ContextMenu = menu };
                 more.Click += (s, e) => { menu.PlacementTarget = more; menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; menu.IsOpen = true; };
                 buttons.Children.Add(more);
             }
@@ -315,7 +339,7 @@ namespace ImmichDrive
                 }
                 else
                 {
-                    if (MessageBox.Show(Window, "Ne plus synchroniser « " + album.Name + " » sur ce PC ?\n\nLes fichiers virtuels disparaîtront, les fichiers déjà téléchargés resteront dans le dossier. L'album reste intact sur Immich.",
+                    if (MessageBox.Show(Window, L.T("Ne plus synchroniser « " + album.Name + " » sur ce PC ?\n\nLes fichiers virtuels disparaîtront, les fichiers déjà téléchargés resteront dans le dossier. L'album reste intact sur Immich.", "Stop syncing “" + album.Name + "” on this PC?\n\nVirtual files will disappear; files already downloaded will stay in the folder. The album is untouched in Immich."),
                         "Immich Drive", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) { SetQuietly(check, true); return; }
                     check.IsEnabled = false;
                     await app.Engine.Unlink(album.Id);
@@ -330,7 +354,7 @@ namespace ImmichDrive
         {
             try
             {
-                string folder = PickFolder("Dossier local pour l'album « " + album.Name + " »", null);
+                string folder = PickFolder(L.T("Dossier local pour l'album « " + album.Name + " »", "Local folder for the album “" + album.Name + "”"), null);
                 if (folder == null) return;
                 string problem = app.Engine.CheckCustomFolder(folder);
                 if (problem != null) { MessageBox.Show(Window, problem, "Immich Drive", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
@@ -346,16 +370,18 @@ namespace ImmichDrive
         {
             if (!Directory.Exists(folder)) return true;
             int n = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count();
-            return n == 0 || MessageBox.Show(Window, "Le dossier contient déjà " + n + " fichier(s) :\n" + folder +
+            return n == 0 || MessageBox.Show(Window, L.T("Le dossier contient déjà " + n + " fichier(s) :\n" + folder +
                 "\n\nLes photos et vidéos qu'il contient seront envoyées sur Immich et ajoutées à « " + album.Name + " ». Celles qui y sont déjà ne seront pas dupliquées.",
+                "The folder already contains " + n + (n == 1 ? " file" : " files") + ":\n" + folder +
+                "\n\nThe photos and videos in it will be uploaded to Immich and added to “" + album.Name + "”. Those already there will not be duplicated."),
                 "Immich Drive", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
         }
 
         public bool AskRemovals(string album, int count)
         {
             app.ShowWindow();
-            return MessageBox.Show(Window, count + " photos ont été supprimées du dossier « " + album + " ».\n\nOui : les retirer aussi de l'album Immich (elles restent dans la photothèque).\nNon : les restaurer dans le dossier.",
-                "Suppressions nombreuses", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            return MessageBox.Show(Window, L.T(count + " photos ont été supprimées du dossier « " + album + " ».\n\nOui : les retirer aussi de l'album Immich (elles restent dans la photothèque).\nNon : les restaurer dans le dossier.", count + " photos were deleted from the folder “" + album + "”.\n\nYes: also remove them from the Immich album (they stay in your library).\nNo: restore them in the folder."),
+                L.T("Suppressions nombreuses", "Many deletions"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         }
     }
 }

@@ -30,6 +30,7 @@ namespace ImmichDrive
         public bool Paused { get; set; }
         public DateTime FirstUse { get; set; }
         public bool CoffeeOffered { get; set; }
+        public string Language { get; set; }     // "fr", "en" ; vide : langue de Windows
         public List<AlbumLink> Albums { get; set; }
 
         public Settings()
@@ -100,7 +101,7 @@ namespace ImmichDrive
             catch (Exception e)
             {
                 if (!(e is ArgumentException || e is InvalidOperationException)) throw;
-                Log.Write("Fichier illisible, mis de côté : " + path + " (" + e.Message + ")");
+                Log.Write(L.T("Fichier illisible, mis de côté : ", "Unreadable file, set aside: ") + path + " (" + e.Message + ")");
                 File.Copy(path, path + ".bad", true);
                 return null;
             }

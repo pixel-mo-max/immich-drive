@@ -1,8 +1,12 @@
 # Changelog
 
+## 1.3.0 (beta)
+
+- Interface in English or French, following the language of Windows, with a choice in Settings
+
 ## 1.2.0 (beta)
 
-First public version.
+First test version.
 
 - Two-way sync between Immich albums and Windows folders, as virtual files
 - Thumbnails from Immich in Explorer

@@ -8,7 +8,7 @@ Your [Immich](https://immich.app) albums in Windows Explorer, as virtual files: 
 
 > **Beta.** Tested end to end against a simulated Immich server (v2 and v4 APIs), and used so far on only one real server. Start with a small album and keep a backup of your Immich library.
 >
-> This is an independent project, not affiliated with or endorsed by the Immich team. The app's interface is currently in French only.
+> This is an independent project, not affiliated with or endorsed by the Immich team.
 
 ## Features
 
@@ -17,6 +17,7 @@ Your [Immich](https://immich.app) albums in Windows Explorer, as virtual files: 
 - Thumbnails come from Immich, without downloading the originals
 - Two-way sync: photos and videos dropped in a folder are uploaded and added to the album, without duplicates
 - Connects with an API key only, encrypted on your PC by Windows (DPAPI)
+- In English or French, following the language of Windows (can be changed in Settings)
 - A single small executable, with no runtime to install and no admin rights needed
 
 ## Install
@@ -54,7 +55,7 @@ The executable is not signed yet, so Windows may warn about an unknown publisher
 
 ## Uninstall
 
-Use "Se déconnecter..." (Disconnect) in the "Réglages" (Settings) tab, then delete the executable and `%APPDATA%\ImmichDrive`. Files you had downloaded are kept.
+Use "Disconnect..." in the Settings tab, then delete the executable and `%APPDATA%\ImmichDrive`. Files you had downloaded are kept.
 
 ## Privacy
 

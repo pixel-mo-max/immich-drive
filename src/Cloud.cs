@@ -157,7 +157,7 @@ namespace ImmichDrive
 
         static void Check(int hr, string path)
         {
-            if (hr < 0) throw new IOException(Path.GetFileName(path) + " : " + new Win32Exception(hr & 0xFFFF).Message, hr);
+            if (hr < 0) throw new IOException(Path.GetFileName(path) + L.T(" : ", ": ") + new Win32Exception(hr & 0xFFFF).Message, hr);
         }
 
         static string Long(string path)
@@ -173,7 +173,7 @@ namespace ImmichDrive
             if (h.IsInvalid)
             {
                 int err = Marshal.GetLastWin32Error();
-                string msg = Path.GetFileName(path) + " : " + new Win32Exception(err).Message;
+                string msg = Path.GetFileName(path) + L.T(" : ", ": ") + new Win32Exception(err).Message;
                 if (err == 2 || err == 3) throw new FileNotFoundException(msg, path);
                 throw new IOException(msg, unchecked((int)0x80070000) | err);
             }

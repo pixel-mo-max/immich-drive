@@ -16,11 +16,11 @@ namespace ImmichDrive
         const string SourceLink = "https://github.com/pixel-mo-max/immich-drive";
         /// <summary>Page de don (Ko-fi, Buy Me a Coffee, Liberapay, PayPal.me...). Vide : ni bouton, ni phrase sur le café.</summary>
         public const string CoffeeLink = "https://ko-fi.com/maelo4279";
-        const string Title = "Merci d'utiliser Immich Drive";
-        const string Message = "J'ai créé ce petit outil pour retrouver mes albums Immich directement dans l'Explorateur, sans remplir mon disque. Je le partage en espérant qu'il vous rende le même service.";
-        const string CoffeeMessage = "Il est gratuit et le restera. S'il vous est utile et que l'envie vous en dit, vous pouvez m'offrir un café : ça fait toujours plaisir !";
+        static string Title { get { return L.T("Merci d'utiliser Immich Drive", "Thank you for using Immich Drive"); } }
+        static string Message { get { return L.T("J'ai créé ce petit outil pour retrouver mes albums Immich directement dans l'Explorateur, sans remplir mon disque. Je le partage en espérant qu'il vous rende le même service.", "I made this little tool to have my Immich albums right in Explorer, without filling up my disk. I'm sharing it in the hope that it is just as useful to you."); } }
+        static string CoffeeMessage { get { return L.T("Il est gratuit et le restera. S'il vous est utile et que l'envie vous en dit, vous pouvez m'offrir un café : ça fait toujours plaisir !", "It is free and always will be. If you find it useful and feel like it, you can buy me a coffee: it's always appreciated!"); } }
         const string Signature = "Maël";
-        const string Notice = "Projet indépendant, sans lien avec l'équipe d'Immich. Logiciel libre sous licence AGPL v3, fourni sans garantie.";
+        static string Notice { get { return L.T("Projet indépendant, sans lien avec l'équipe d'Immich. Logiciel libre sous licence AGPL v3, fourni sans garantie.", "Independent project, not affiliated with the Immich team. Free software under the AGPL v3 license, provided without warranty."); } }
         // ---------------------------
 
         /// <summary>Une seule fois, après une semaine d'utilisation ; jamais sans lien de don.</summary>
@@ -34,8 +34,8 @@ namespace ImmichDrive
             try { Process.Start(link); window.Close(); }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                Log.Write("Ouverture de " + link + " : " + ex.Message);
-                MessageBox.Show(window, "Impossible d'ouvrir le navigateur. L'adresse est :\n" + link, "Immich Drive");
+                Log.Write(L.T("Ouverture de " + link + " : ", "Opening " + link + ": ") + ex.Message);
+                MessageBox.Show(window, L.T("Impossible d'ouvrir le navigateur. L'adresse est :\n" + link, "Could not open the browser. The address is:\n" + link), "Immich Drive");
             }
         }
 
@@ -46,7 +46,7 @@ namespace ImmichDrive
             var muted = new SolidColorBrush(Color.FromRgb(0x5C, 0x64, 0x70));
             var window = new Window
             {
-                Title = "À propos d'Immich Drive",
+                Title = L.T("À propos d'Immich Drive", "About Immich Drive"),
                 Width = 460,
                 SizeToContent = SizeToContent.Height,
                 ResizeMode = ResizeMode.NoResize,
@@ -72,14 +72,14 @@ namespace ImmichDrive
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 20, 0, 0) };
             if (coffee)
             {
-                var give = new Button { Content = "Offrir un café", Style = (Style)owner.FindResource("Primary"), Margin = new Thickness(0, 0, 8, 0) };
+                var give = new Button { Content = L.T("Offrir un café", "Buy me a coffee"), Style = (Style)owner.FindResource("Primary"), Margin = new Thickness(0, 0, 8, 0) };
                 give.Click += (s, e) => Open(window, CoffeeLink);
                 buttons.Children.Add(give);
             }
-            var source = new Button { Content = "Code source", Margin = new Thickness(0, 0, 8, 0) };
+            var source = new Button { Content = L.T("Code source", "Source code"), Margin = new Thickness(0, 0, 8, 0) };
             source.Click += (s, e) => Open(window, SourceLink);
             buttons.Children.Add(source);
-            var close = new Button { Content = "Fermer", IsCancel = true };
+            var close = new Button { Content = L.T("Fermer", "Close"), IsCancel = true };
             close.Click += (s, e) => window.Close();
             buttons.Children.Add(close);
             panel.Children.Add(buttons);

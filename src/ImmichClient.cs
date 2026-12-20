@@ -126,7 +126,7 @@ namespace ImmichDrive
         public static async Task<string> ResolveUrl(string input)
         {
             input = (input ?? "").Trim().TrimEnd('/');
-            if (input.Length == 0) throw new ApiException(0, "Indiquez l'adresse du serveur Immich.");
+            if (input.Length == 0) throw new ApiException(0, L.T("Indiquez l'adresse du serveur Immich.", "Enter the address of your Immich server."));
             var candidates = new List<string>();
             if (input.IndexOf("://", StringComparison.Ordinal) >= 0) candidates.Add(input);
             else { candidates.Add("https://" + input); candidates.Add("http://" + input); }
@@ -138,7 +138,7 @@ namespace ImmichDrive
                 {
                     Uri uri;
                     if (!Uri.TryCreate(c, UriKind.Absolute, out uri) || (uri.Scheme != "http" && uri.Scheme != "https"))
-                        throw new ApiException(0, "Adresse invalide : " + input);
+                        throw new ApiException(0, L.T("Adresse invalide : " + input, "Invalid address: " + input));
                     string api = c.EndsWith("/api", StringComparison.OrdinalIgnoreCase) ? c : c + "/api";
                     for (int hop = 0; hop < 4; hop++)
                     {
@@ -151,22 +151,22 @@ namespace ImmichDrive
                                     location = new Uri(new Uri(api + "/server/ping"), r.Headers.Location).ToString();
                                 else if (r.IsSuccessStatusCode && (await r.Content.ReadAsStringAsync()).Contains("pong"))
                                     return api;
-                                else error = "Aucun serveur Immich ne répond à cette adresse (code " + (int)r.StatusCode + ").";
+                                else error = L.T("Aucun serveur Immich ne répond à cette adresse (code " + (int)r.StatusCode + ").", "No Immich server answers at this address (code " + (int)r.StatusCode + ").");
                             }
                         }
-                        catch (HttpRequestException e) { error = "Connexion impossible : " + Deepest(e); }
-                        catch (TaskCanceledException) { error = "Le serveur ne répond pas."; }
+                        catch (HttpRequestException e) { error = L.T("Connexion impossible : " + Deepest(e), "Could not connect: " + Deepest(e)); }
+                        catch (TaskCanceledException) { error = L.T("Le serveur ne répond pas.", "The server is not responding."); }
                         // Seules les redirections sur le même hôte (http vers https) sont suivies.
                         if (location == null || !location.EndsWith("/server/ping")) break;
                         if (new Uri(location).Host != uri.Host)
                         {
-                            error = "Ce serveur redirige vers " + new Uri(location).Host + " : saisissez directement cette adresse.";
+                            error = L.T("Ce serveur redirige vers " + new Uri(location).Host + " : saisissez directement cette adresse.", "This server redirects to " + new Uri(location).Host + ": enter that address instead.");
                             break;
                         }
                         api = location.Substring(0, location.Length - "/server/ping".Length);
                     }
                 }
-                throw new ApiException(0, error ?? "Serveur introuvable.");
+                throw new ApiException(0, error ?? L.T("Serveur introuvable.", "Server not found."));
             }
         }
 
@@ -289,7 +289,7 @@ namespace ImmichDrive
                         }
                     }
                 }
-                catch (ApiException e) { Log.Write("Frise de l'album indisponible : " + e.Message); }
+                catch (ApiException e) { Log.Write(L.T("Frise de l'album indisponible : ", "Album timeline unavailable: ") + e.Message); }
             }
             result.Complete = result.Assets.Count >= album.Count;
             return result;
@@ -300,7 +300,7 @@ namespace ImmichDrive
             object res = await Send(HttpMethod.Put, "/albums/" + albumId + "/assets", new Dictionary<string, object> { { "ids", new[] { assetId } } }, ct);
             foreach (object r in Json.List(res))
                 if (!Json.Bool(r, "success") && Json.Str(r, "error") != "duplicate")
-                    throw new ApiException(403, "Ajout à l'album refusé par le serveur (" + Json.Str(r, "error") + ").");
+                    throw new ApiException(403, L.T("Ajout à l'album refusé par le serveur (", "The server refused to add to the album (") + Json.Str(r, "error") + ").");
         }
 
         /// <summary>Retire des éléments de l'album (jamais de la photothèque). Renvoie ceux que le serveur a refusé de retirer.</summary>
@@ -384,7 +384,7 @@ namespace ImmichDrive
             var c = new UploadCheck();
             if (Json.Str(r, "action") == "reject")
             {
-                if (Json.Str(r, "reason") != "duplicate") throw new ApiException(400, "Format de fichier refusé par Immich.");
+                if (Json.Str(r, "reason") != "duplicate") throw new ApiException(400, L.T("Format de fichier refusé par Immich.", "File format refused by Immich."));
                 c.ExistingId = Json.Str(r, "assetId");
                 c.Trashed = Json.Bool(r, "isTrashed");
             }
@@ -428,7 +428,7 @@ namespace ImmichDrive
                         if (res.IsSuccessStatusCode)
                         {
                             string id = Json.Str(Json.Parse(text), "id");
-                            if (id == null) throw new ApiException(500, "Réponse inattendue du serveur après l'envoi.");
+                            if (id == null) throw new ApiException(500, L.T("Réponse inattendue du serveur après l'envoi.", "Unexpected server response after the upload."));
                             return id;
                         }
                         if (res.StatusCode != HttpStatusCode.BadRequest || attempt > 0)
@@ -480,13 +480,13 @@ namespace ImmichDrive
                         if (!res.IsSuccessStatusCode) throw new ApiException((int)res.StatusCode, Explain((int)res.StatusCode, text));
                         if (text.Length == 0) return null;
                         try { return Json.Parse(text); }
-                        catch (ArgumentException) { throw new ApiException(502, "Le serveur a renvoyé une réponse illisible (proxy ?)."); }
+                        catch (ArgumentException) { throw new ApiException(502, L.T("Le serveur a renvoyé une réponse illisible (proxy ?).", "The server sent an unreadable response (proxy?).")); }
                     }
                 }
                 catch (OperationCanceledException)
                 {
                     if (ct.IsCancellationRequested) throw;
-                    throw new HttpRequestException("Le serveur ne répond pas.");
+                    throw new HttpRequestException(L.T("Le serveur ne répond pas.", "The server is not responding."));
                 }
             }
         }
@@ -502,9 +502,9 @@ namespace ImmichDrive
             catch (ArgumentException) { }
             switch (code)
             {
-                case 401: return "Clé API refusée par le serveur.";
-                case 403: return "La clé API n'a pas la permission nécessaire." + (string.IsNullOrEmpty(detail) ? "" : " (" + detail + ")");
-                default: return "Erreur " + code + " du serveur" + (string.IsNullOrEmpty(detail) ? "." : " : " + detail);
+                case 401: return L.T("Clé API refusée par le serveur.", "API key refused by the server.");
+                case 403: return L.T("La clé API n'a pas la permission nécessaire.", "The API key lacks the required permission.") + (string.IsNullOrEmpty(detail) ? "" : " (" + detail + ")");
+                default: return L.T("Erreur " + code + " du serveur" + (string.IsNullOrEmpty(detail) ? "." : " : " + detail), "Server error " + code + (string.IsNullOrEmpty(detail) ? "." : ": " + detail));
             }
         }
     }

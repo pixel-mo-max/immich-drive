@@ -42,8 +42,8 @@ namespace ImmichDrive
                 Cloud.Init();
                 ServicePointManager.DefaultConnectionLimit = 24;
                 var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write("Arrêt imprévu : " + e.ExceptionObject);
-                app.DispatcherUnhandledException += (s, e) => { Log.Write("Interface : " + e.Exception); e.Handled = true; };
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write(L.T("Arrêt imprévu : ", "Unexpected stop: ") + e.ExceptionObject);
+                app.DispatcherUnhandledException += (s, e) => { Log.Write(L.T("Interface : ", "Interface: ") + e.Exception); e.Handled = true; };
                 app.Startup += (s, e) => app.Begin(args.Contains("--background"));
                 ThreadPool.RegisterWaitForSingleObject(show, (s, t) => app.Dispatcher.BeginInvoke(new Action(app.ShowWindow)), null, -1, false);
                 app.Run();
@@ -54,21 +54,9 @@ namespace ImmichDrive
         void Begin(bool background)
         {
             Settings = Settings.Load();
+            L.Set(Settings.Language);
             window = new MainWindow(this);
-
-            var menu = new Forms.ContextMenuStrip();
-            statusItem = new Forms.ToolStripMenuItem("Immich Drive") { Enabled = false };
-            menu.Items.Add(statusItem);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("Ouvrir le dossier Immich", null, (s, e) => OpenFolder());
-            menu.Items.Add("Albums et réglages", null, (s, e) => ShowWindow());
-            menu.Items.Add("Synchroniser maintenant", null, (s, e) => SyncNow());
-            pauseItem = new Forms.ToolStripMenuItem("Pause", null, (s, e) => TogglePause());
-            menu.Items.Add(pauseItem);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("À propos", null, (s, e) => About.Show(window.Window));
-            menu.Items.Add("Quitter", null, (s, e) => Quit());
-            tray = new Forms.NotifyIcon { Text = "Immich Drive", ContextMenuStrip = menu, Visible = true };
+            tray = new Forms.NotifyIcon { Text = "Immich Drive", ContextMenuStrip = BuildMenu(), Visible = true };
             SetTrayIcon(EngineStatus.Paused);
             tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) ShowWindow(); };
 
@@ -83,6 +71,39 @@ namespace ImmichDrive
                 Settings.Save();
                 About.Show(window.Window);
             }
+        }
+
+        Forms.ContextMenuStrip BuildMenu()
+        {
+            var menu = new Forms.ContextMenuStrip();
+            statusItem = new Forms.ToolStripMenuItem("Immich Drive") { Enabled = false };
+            menu.Items.Add(statusItem);
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add(L.T("Ouvrir le dossier Immich", "Open the Immich folder"), null, (s, e) => OpenFolder());
+            menu.Items.Add(L.T("Albums et réglages", "Albums and settings"), null, (s, e) => ShowWindow());
+            menu.Items.Add(L.T("Synchroniser maintenant", "Sync now"), null, (s, e) => SyncNow());
+            pauseItem = new Forms.ToolStripMenuItem("Pause", null, (s, e) => TogglePause());
+            menu.Items.Add(pauseItem);
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add(L.T("À propos", "About"), null, (s, e) => About.Show(window.Window));
+            menu.Items.Add(L.T("Quitter", "Quit"), null, (s, e) => Quit());
+            return menu;
+        }
+
+        /// <summary>Change la langue sans redémarrer : la fenêtre et le menu sont reconstruits, la synchronisation continue.</summary>
+        public void SetLanguage(string language)
+        {
+            Settings.Language = language;
+            Settings.Save();
+            L.Set(language);
+            MainWindow old = window;
+            window = new MainWindow(this);
+            window.TakeOver(old);
+            Forms.ContextMenuStrip oldMenu = tray.ContextMenuStrip;
+            tray.ContextMenuStrip = BuildMenu();
+            oldMenu.Dispose();
+            OnChanged();
+            if (Engine != null) Engine.SyncNow();       // refait les textes d'état dans la nouvelle langue
         }
 
         public void StartEngine()
@@ -100,7 +121,7 @@ namespace ImmichDrive
             if (Engine == null || Quitting) return;
             string text = Engine.StatusText;
             statusItem.Text = text.Length > 70 ? text.Substring(0, 70) + "..." : text;
-            pauseItem.Text = Settings.Paused ? "Reprendre" : "Pause";
+            pauseItem.Text = Settings.Paused ? L.T("Reprendre", "Resume") : "Pause";
             tray.Text = text.Length > 45 ? "Immich Drive - " + text.Substring(0, 45) + "..." : "Immich Drive - " + text;
             SetTrayIcon(Engine.Status);
             window.Refresh();
@@ -157,7 +178,7 @@ namespace ImmichDrive
         {
             if (hintShown || Engine == null) return;
             hintShown = true;
-            tray.ShowBalloonTip(4000, "Immich Drive", "La synchronisation continue en arrière-plan.", Forms.ToolTipIcon.Info);
+            tray.ShowBalloonTip(4000, "Immich Drive", L.T("La synchronisation continue en arrière-plan.", "Syncing continues in the background."), Forms.ToolTipIcon.Info);
         }
 
         void OpenFolder()

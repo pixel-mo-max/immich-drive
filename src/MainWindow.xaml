@@ -42,21 +42,21 @@
     <!-- Connexion -->
     <ScrollViewer x:Name="ConnectView" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
       <StackPanel Width="420" VerticalAlignment="Center" Margin="0,30">
-        <TextBlock Text="Connexion à Immich" FontSize="24" FontWeight="SemiBold"/>
-        <TextBlock Text="Vos albums apparaîtront dans l'Explorateur, sans occuper de place sur le disque." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,24"/>
-        <TextBlock Text="Adresse du serveur" Margin="0,0,0,5"/>
-        <TextBox x:Name="UrlBox" Style="{StaticResource Field}" AutomationProperties.Name="Adresse du serveur"/>
-        <TextBlock Text="Par exemple photos.mondomaine.fr ou 192.168.1.10:2283" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,16"/>
-        <TextBlock Text="Clé API" Margin="0,0,0,5"/>
-        <PasswordBox x:Name="KeyBox" Style="{StaticResource Field}" AutomationProperties.Name="Clé API"/>
-        <TextBlock Text="Dans Immich : Paramètres du compte, puis Clés API." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,16"/>
-        <TextBlock Text="Dossier principal" Margin="0,0,0,5"/>
+        <TextBlock Text="[[Connexion à Immich|Connect to Immich]]" FontSize="24" FontWeight="SemiBold"/>
+        <TextBlock Text="[[Vos albums apparaîtront dans l'Explorateur, sans occuper de place sur le disque.|Your albums will appear in Explorer without taking up disk space.]]" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,24"/>
+        <TextBlock Text="[[Adresse du serveur|Server address]]" Margin="0,0,0,5"/>
+        <TextBox x:Name="UrlBox" Style="{StaticResource Field}" AutomationProperties.Name="[[Adresse du serveur|Server address]]"/>
+        <TextBlock Text="[[Par exemple photos.mondomaine.fr ou 192.168.1.10:2283|For example photos.mydomain.com or 192.168.1.10:2283]]" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,16"/>
+        <TextBlock Text="[[Clé API|API key]]" Margin="0,0,0,5"/>
+        <PasswordBox x:Name="KeyBox" Style="{StaticResource Field}" AutomationProperties.Name="[[Clé API|API key]]"/>
+        <TextBlock Text="[[Dans Immich : Paramètres du compte, puis Clés API.|In Immich: Account Settings, then API Keys.]]" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,16"/>
+        <TextBlock Text="[[Dossier principal|Main folder]]" Margin="0,0,0,5"/>
         <DockPanel>
-          <Button x:Name="MainFolderButton" DockPanel.Dock="Right" Content="Parcourir..." Margin="8,0,0,0"/>
-          <TextBox x:Name="MainFolderBox" Style="{StaticResource Field}" IsReadOnly="True" AutomationProperties.Name="Dossier principal"/>
+          <Button x:Name="MainFolderButton" DockPanel.Dock="Right" Content="[[Parcourir...|Browse...]]" Margin="8,0,0,0"/>
+          <TextBox x:Name="MainFolderBox" Style="{StaticResource Field}" IsReadOnly="True" AutomationProperties.Name="[[Dossier principal|Main folder]]"/>
         </DockPanel>
         <TextBlock x:Name="ConnectError" Foreground="#B3261E" TextWrapping="Wrap" Margin="0,16,0,0" Visibility="Collapsed"/>
-        <Button x:Name="ConnectButton" Style="{StaticResource Primary}" Content="Se connecter" IsDefault="True" Margin="0,20,0,0" HorizontalAlignment="Left"/>
+        <Button x:Name="ConnectButton" Style="{StaticResource Primary}" Content="[[Se connecter|Connect]]" IsDefault="True" Margin="0,20,0,0" HorizontalAlignment="Left"/>
       </StackPanel>
     </ScrollViewer>
 
@@ -66,7 +66,7 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="PauseButton" Content="Pause" Margin="8,0,0,0"/>
-            <Button x:Name="SyncButton" Style="{StaticResource Primary}" Content="Synchroniser" Margin="8,0,0,0"/>
+            <Button x:Name="SyncButton" Style="{StaticResource Primary}" Content="[[Synchroniser|Sync now]]" Margin="8,0,0,0"/>
           </StackPanel>
           <Ellipse x:Name="StatusDot" Width="11" Height="11" Fill="#8A93A0" VerticalAlignment="Center" Margin="0,0,12,0"/>
           <StackPanel VerticalAlignment="Center">
@@ -75,12 +75,12 @@
           </StackPanel>
         </DockPanel>
       </Border>
-      <TabControl Background="Transparent" BorderThickness="0" Padding="0" Margin="20,12,20,16">
+      <TabControl x:Name="Tabs" Background="Transparent" BorderThickness="0" Padding="0" Margin="20,12,20,16">
         <TabItem Header="Albums" Padding="14,6">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,12,0,10">
-              <TextBlock Text="Filtrer" VerticalAlignment="Center" Margin="2,0,10,0"/>
-              <TextBox x:Name="FilterBox" Style="{StaticResource Field}" AutomationProperties.Name="Filtrer les albums"/>
+              <TextBlock Text="[[Filtrer|Filter]]" VerticalAlignment="Center" Margin="2,0,10,0"/>
+              <TextBox x:Name="FilterBox" Style="{StaticResource Field}" AutomationProperties.Name="[[Filtrer les albums|Filter albums]]"/>
             </DockPanel>
             <Grid>
               <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6">
@@ -90,22 +90,30 @@
             </Grid>
           </DockPanel>
         </TabItem>
-        <TabItem Header="Activité" Padding="14,6">
+        <TabItem Header="[[Activité|Activity]]" Padding="14,6">
           <ListBox x:Name="ActivityList" Margin="0,12,0,0" BorderBrush="{StaticResource Line}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
         </TabItem>
-        <TabItem Header="Réglages" Padding="14,6">
+        <TabItem Header="[[Réglages|Settings]]" Padding="14,6">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="2,18,0,0">
-              <CheckBox x:Name="StartupCheck" Content="Lancer au démarrage de Windows"/>
-              <CheckBox x:Name="DeleteCheck" Margin="0,18,0,0" Content="Retirer de l'album les photos supprimées de son dossier"/>
-              <TextBlock Margin="22,3,0,0" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="La photo reste toujours dans votre photothèque Immich. Si l'option est décochée, le fichier supprimé réapparaît."/>
-              <CheckBox x:Name="FreeCheck" Margin="0,18,0,0" Content="Transformer en fichier virtuel après l'envoi"/>
-              <TextBlock Margin="22,3,0,0" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="Les photos que vous ajoutez libèrent leur place sur le disque dès qu'elles sont sur Immich."/>
+              <CheckBox x:Name="StartupCheck" Content="[[Lancer au démarrage de Windows|Start with Windows]]"/>
+              <CheckBox x:Name="DeleteCheck" Margin="0,18,0,0" Content="[[Retirer de l'album les photos supprimées de son dossier|Remove photos from the album when they are deleted from its folder]]"/>
+              <TextBlock Margin="22,3,0,0" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="[[La photo reste toujours dans votre photothèque Immich. Si l'option est décochée, le fichier supprimé réapparaît.|The photo always stays in your Immich library. If this is off, the deleted file reappears.]]"/>
+              <CheckBox x:Name="FreeCheck" Margin="0,18,0,0" Content="[[Transformer en fichier virtuel après l'envoi|Turn into a virtual file after uploading]]"/>
+              <TextBlock Margin="22,3,0,0" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="[[Les photos que vous ajoutez libèrent leur place sur le disque dès qu'elles sont sur Immich.|Photos you add free up their disk space as soon as they are in Immich.]]"/>
+              <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+                <TextBlock Text="[[Langue|Language]]" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <ComboBox x:Name="LanguageBox" Width="200" Padding="8,5" AutomationProperties.Name="[[Langue|Language]]">
+                  <ComboBoxItem Content="[[Langue de Windows|Windows language]]"/>
+                  <ComboBoxItem Content="Français"/>
+                  <ComboBoxItem Content="English"/>
+                </ComboBox>
+              </StackPanel>
               <TextBlock x:Name="FolderLabel" Margin="0,24,0,0" TextWrapping="Wrap"/>
               <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-                <Button x:Name="LogButton" Content="Ouvrir le journal"/>
-                <Button x:Name="AboutButton" Content="À propos" Margin="8,0,0,0"/>
-                <Button x:Name="DisconnectButton" Content="Se déconnecter..." Margin="8,0,0,0"/>
+                <Button x:Name="LogButton" Content="[[Ouvrir le journal|Open the log]]"/>
+                <Button x:Name="AboutButton" Content="[[À propos|About]]" Margin="8,0,0,0"/>
+                <Button x:Name="DisconnectButton" Content="[[Se déconnecter...|Disconnect...]]" Margin="8,0,0,0"/>
               </StackPanel>
             </StackPanel>
           </ScrollViewer>
