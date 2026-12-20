@@ -1,0 +1,43 @@
+name: Bug report / Signaler un problème
+description: English or French / en anglais ou en français
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never post your API key. File names, album names and your server address may appear in the log: remove what you want to keep private.
+        Ne publiez jamais votre clé API. Le journal peut contenir des noms de fichiers, d'albums et l'adresse de votre serveur : retirez ce qui est privé.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / Que s'est-il passé, et qu'attendiez-vous ?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Étapes pour reproduire
+  - type: input
+    id: app
+    attributes:
+      label: Immich Drive version ("À propos")
+    validations:
+      required: true
+  - type: input
+    id: immich
+    attributes:
+      label: Immich server version / Version du serveur Immich
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version (winver)
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant log lines / Lignes utiles du journal
+      description: '%APPDATA%\ImmichDrive\ImmichDrive.log'
+      render: text

@@ -1,0 +1,116 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Immich Drive" Width="760" Height="620" MinWidth="620" MinHeight="460"
+        WindowStartupLocation="CenterScreen" Background="#F5F6F8" FontFamily="Segoe UI" FontSize="14"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#2B5FC1"/>
+    <SolidColorBrush x:Key="Muted" Color="#5C6470"/>
+    <SolidColorBrush x:Key="Line" Color="#DDE1E7"/>
+    <Style x:Key="Field" TargetType="Control">
+      <Setter Property="Padding" Value="8,7"/>
+      <Setter Property="BorderBrush" Value="#B9C0CB"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="BorderBrush" Value="#B9C0CB"/>
+      <Setter Property="Foreground" Value="#1E242D"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.82"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#1E242D"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <!-- Connexion -->
+    <ScrollViewer x:Name="ConnectView" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+      <StackPanel Width="420" VerticalAlignment="Center" Margin="0,30">
+        <TextBlock Text="Connexion à Immich" FontSize="24" FontWeight="SemiBold"/>
+        <TextBlock Text="Vos albums apparaîtront dans l'Explorateur, sans occuper de place sur le disque." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,24"/>
+        <TextBlock Text="Adresse du serveur" Margin="0,0,0,5"/>
+        <TextBox x:Name="UrlBox" Style="{StaticResource Field}" AutomationProperties.Name="Adresse du serveur"/>
+        <TextBlock Text="Par exemple photos.mondomaine.fr ou 192.168.1.10:2283" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,16"/>
+        <TextBlock Text="Clé API" Margin="0,0,0,5"/>
+        <PasswordBox x:Name="KeyBox" Style="{StaticResource Field}" AutomationProperties.Name="Clé API"/>
+        <TextBlock Text="Dans Immich : Paramètres du compte, puis Clés API." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,16"/>
+        <TextBlock Text="Dossier principal" Margin="0,0,0,5"/>
+        <DockPanel>
+          <Button x:Name="MainFolderButton" DockPanel.Dock="Right" Content="Parcourir..." Margin="8,0,0,0"/>
+          <TextBox x:Name="MainFolderBox" Style="{StaticResource Field}" IsReadOnly="True" AutomationProperties.Name="Dossier principal"/>
+        </DockPanel>
+        <TextBlock x:Name="ConnectError" Foreground="#B3261E" TextWrapping="Wrap" Margin="0,16,0,0" Visibility="Collapsed"/>
+        <Button x:Name="ConnectButton" Style="{StaticResource Primary}" Content="Se connecter" IsDefault="True" Margin="0,20,0,0" HorizontalAlignment="Left"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Albums -->
+    <DockPanel x:Name="MainView" Visibility="Collapsed">
+      <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,14">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="PauseButton" Content="Pause" Margin="8,0,0,0"/>
+            <Button x:Name="SyncButton" Style="{StaticResource Primary}" Content="Synchroniser" Margin="8,0,0,0"/>
+          </StackPanel>
+          <Ellipse x:Name="StatusDot" Width="11" Height="11" Fill="#8A93A0" VerticalAlignment="Center" Margin="0,0,12,0"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="StatusLabel" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="ServerLabel" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <TabControl Background="Transparent" BorderThickness="0" Padding="0" Margin="20,12,20,16">
+        <TabItem Header="Albums" Padding="14,6">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,12,0,10">
+              <TextBlock Text="Filtrer" VerticalAlignment="Center" Margin="2,0,10,0"/>
+              <TextBox x:Name="FilterBox" Style="{StaticResource Field}" AutomationProperties.Name="Filtrer les albums"/>
+            </DockPanel>
+            <Grid>
+              <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="AlbumList"/></ScrollViewer>
+              </Border>
+              <TextBlock x:Name="EmptyLabel" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="30"/>
+            </Grid>
+          </DockPanel>
+        </TabItem>
+        <TabItem Header="Activité" Padding="14,6">
+          <ListBox x:Name="ActivityList" Margin="0,12,0,0" BorderBrush="{StaticResource Line}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+        </TabItem>
+        <TabItem Header="Réglages" Padding="14,6">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="2,18,0,0">
+              <CheckBox x:Name="StartupCheck" Content="Lancer au démarrage de Windows"/>
+              <CheckBox x:Name="DeleteCheck" Margin="0,18,0,0" Content="Retirer de l'album les photos supprimées de son dossier"/>
+              <TextBlock Margin="22,3,0,0" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="La photo reste toujours dans votre photothèque Immich. Si l'option est décochée, le fichier supprimé réapparaît."/>
+              <CheckBox x:Name="FreeCheck" Margin="0,18,0,0" Content="Transformer en fichier virtuel après l'envoi"/>
+              <TextBlock Margin="22,3,0,0" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Text="Les photos que vous ajoutez libèrent leur place sur le disque dès qu'elles sont sur Immich."/>
+              <TextBlock x:Name="FolderLabel" Margin="0,24,0,0" TextWrapping="Wrap"/>
+              <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                <Button x:Name="LogButton" Content="Ouvrir le journal"/>
+                <Button x:Name="AboutButton" Content="À propos" Margin="8,0,0,0"/>
+                <Button x:Name="DisconnectButton" Content="Se déconnecter..." Margin="8,0,0,0"/>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+    </DockPanel>
+  </Grid>
+</Window>
