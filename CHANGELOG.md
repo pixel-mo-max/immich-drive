@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (beta)
+
+- The folder is now shown as "Photos" in Explorer, instead of "Immich"
+
 ## 1.3.0 (beta)
 
 - Interface in English or French, following the language of Windows, with a choice in Settings

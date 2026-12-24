@@ -79,7 +79,7 @@ namespace ImmichDrive
             statusItem = new Forms.ToolStripMenuItem("Immich Drive") { Enabled = false };
             menu.Items.Add(statusItem);
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(L.T("Ouvrir le dossier Immich", "Open the Immich folder"), null, (s, e) => OpenFolder());
+            menu.Items.Add(L.T("Ouvrir le dossier Photos", "Open the Photos folder"), null, (s, e) => OpenFolder());
             menu.Items.Add(L.T("Albums et réglages", "Albums and settings"), null, (s, e) => ShowWindow());
             menu.Items.Add(L.T("Synchroniser maintenant", "Sync now"), null, (s, e) => SyncNow());
             pauseItem = new Forms.ToolStripMenuItem("Pause", null, (s, e) => TogglePause());

@@ -219,7 +219,7 @@ namespace ImmichDrive
                 if (error == null) Report(L.T("Téléchargé : ", "Downloaded: ") + Path.GetFileName(file));
                 else Report(L.T("Téléchargement de " + Path.GetFileName(file) + " : ", "Downloading " + Path.GetFileName(file) + ": ") + ImmichClient.Deepest(error), true);
             };
-            try { await root.Start(link.OwnRoot ? "Immich - " + link.Name : "Immich"); }
+            try { await root.Start(link.OwnRoot ? "Photos - " + link.Name : "Photos"); }
             catch { root.Dispose(); throw; }
             roots[path] = root;
             // Les fenêtres déjà ouvertes sur ces albums redemandent leurs miniatures.
